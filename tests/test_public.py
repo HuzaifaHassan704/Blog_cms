@@ -119,7 +119,7 @@ def test_feed_autodiscovery_links(client):
 def test_night_mode_toggle_is_on_public_and_admin_pages(client, admin_client):
     public = client.get("/").text
     assert 'id="theme-toggle"' in public
-    assert '/static/theme.js' in public  # loaded early so a saved theme never flashes
+    assert "/static/theme.js" in public  # loaded early so a saved theme never flashes
     assert 'id="theme-toggle"' in admin_client.get("/admin").text
 
 

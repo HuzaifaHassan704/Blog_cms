@@ -7,3 +7,5 @@ uploads/
 .coverage
 .pytest_cache/
 .ruff_cache/
+.admin_created
+.admin_created
