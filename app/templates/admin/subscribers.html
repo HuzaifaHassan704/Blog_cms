@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% block title %}Subscribers{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Subscribers</h1><a class="btn" href="/admin/subscribers.csv">Download CSV</a></div>
+<p class="muted">{{ confirmed }} confirmed · {{ pager.total }} total. Only confirmed subscribers receive new-post e-mails.</p>
+{% if subscribers %}
+<div class="table-wrap"><table class="data">
+  <thead><tr><th>E-mail</th><th>Status</th><th>Signed up</th><th></th></tr></thead>
+  <tbody>
+  {% for s in subscribers %}
+    <tr>
+      <td>{{ s.email }}</td>
+      <td>{% if s.confirmed %}<span class="badge published">confirmed</span>{% else %}<span class="badge pending">waiting for confirmation</span>{% endif %}</td>
+      <td class="nowrap"><time datetime="{{ s.created_at|iso }}" data-local>{{ s.created_at|date }}</time></td>
+      <td>
+        <form class="inline-form" action="/admin/subscribers/{{ s.id }}/delete" method="post" data-confirm="Remove {{ s.email }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+          <button class="small danger">Remove</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% if pager.pages > 1 %}
+<nav class="pager">
+  {% if pager.has_prev %}<a class="btn" href="/admin/subscribers?page={{ pager.prev }}">&larr; Previous</a>{% else %}<span></span>{% endif %}
+  <span>Page {{ pager.number }} of {{ pager.pages }}</span>
+  {% if pager.has_next %}<a class="btn" href="/admin/subscribers?page={{ pager.next }}">Next &rarr;</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% else %}<p class="empty">No subscribers yet.</p>{% endif %}
+{% endblock %}

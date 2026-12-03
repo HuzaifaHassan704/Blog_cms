@@ -1,0 +1,7 @@
+{% if pager.pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if pager.has_prev %}<a class="btn" href="{{ list_path }}?page={{ pager.prev }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">&larr; Newer</a>{% else %}<span></span>{% endif %}
+  <span>Page {{ pager.number }} of {{ pager.pages }}</span>
+  {% if pager.has_next %}<a class="btn" href="{{ list_path }}?page={{ pager.next }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Older &rarr;</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}

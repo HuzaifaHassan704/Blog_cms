@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Sign in · {{ settings.site_name }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="login-box">
+    <h1>{{ settings.site_name }}</h1>
+    <p class="muted">Sign in to manage the blog.</p>
+    {% include "partials/flash.html" %}
+    {% if error %}<div class="errors" role="alert">{{ error }}</div>{% endif %}
+    <form action="/admin/login" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label for="username">Username or e-mail</label>
+      <input type="text" id="username" name="username" autocomplete="username" required autofocus value="{{ username }}">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" autocomplete="current-password" required>
+      <div class="actions"><button class="primary" type="submit">Sign in</button> <a class="btn" href="/">Back to the blog</a></div>
+    </form>
+  </main>
+</body>
+</html>

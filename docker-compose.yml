@@ -1,0 +1,21 @@
+services:
+  blog:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY (e.g. export SECRET_KEY=$(openssl rand -hex 32))}
+      BASE_URL: ${BASE_URL:-http://localhost:8000}
+      SITE_NAME: ${SITE_NAME:-My Blog}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-My Blog <blog@example.com>}
+    volumes:
+      - blog-data:/data   # SQLite database and uploaded images
+    restart: unless-stopped
+
+volumes:
+  blog-data:

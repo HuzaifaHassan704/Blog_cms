@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="page-head"><h1>My profile</h1>{% if user.is_active %}<a class="btn" href="/author/{{ user.username }}" target="_blank" rel="noopener">View my author page</a>{% endif %}</div>
+{% if errors %}<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form class="panel" action="/admin/profile" method="post">
+  <h2>Author profile</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  <div class="row two">
+    <div><label for="display_name">Display name</label><input type="text" id="display_name" name="display_name" value="{{ user.display_name }}" required maxlength="80"></div>
+    <div><label for="email">E-mail</label><input type="email" id="email" name="email" value="{{ user.email }}" required></div>
+  </div>
+  <label for="bio">Bio</label>
+  <textarea id="bio" name="bio" rows="4" maxlength="1000">{{ user.bio }}</textarea>
+  <label for="avatar_url">Picture URL <span class="muted">(optional)</span></label>
+  <input type="text" id="avatar_url" name="avatar_url" value="{{ user.avatar_url }}" placeholder="https://… or /uploads/…" maxlength="500">
+  <div class="actions"><button class="primary" type="submit">Save profile</button></div>
+</form>
+<form class="panel" action="/admin/profile/password" method="post">
+  <h2>Change password</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  <div class="row two">
+    <div><label for="current_password">Current password</label><input type="password" id="current_password" name="current_password" autocomplete="current-password" required></div>
+    <div><label for="new_password">New password</label><input type="password" id="new_password" name="new_password" autocomplete="new-password" required minlength="8"></div>
+  </div>
+  <div class="actions"><button type="submit">Change password</button></div>
+</form>
+{% endblock %}

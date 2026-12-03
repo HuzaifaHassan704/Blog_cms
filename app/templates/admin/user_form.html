@@ -1,0 +1,34 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ 'Edit user' if target else 'Add user' }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ 'Edit ' ~ target.username if target else 'Add user' }}</h1></div>
+{% if errors %}<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form class="panel" action="{{ '/admin/users/%d' % target.id if target else '/admin/users/new' }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  <div class="row two">
+    <div>
+      <label for="username">Username</label>
+      {% if target %}<input type="text" id="username" value="{{ values.username }}" disabled>
+      {% else %}<input type="text" id="username" name="username" value="{{ values.get('username', '') }}" required maxlength="40" autocomplete="off">{% endif %}
+    </div>
+    <div><label for="display_name">Display name</label><input type="text" id="display_name" name="display_name" value="{{ values.get('display_name', '') }}" required maxlength="80"></div>
+    <div><label for="email">E-mail</label><input type="email" id="email" name="email" value="{{ values.get('email', '') }}" required></div>
+    <div>
+      <label for="role">Role</label>
+      <select id="role" name="role">
+        <option value="author" {{ 'selected' if values.get('role') == 'author' }}>Author (writes own posts)</option>
+        <option value="admin" {{ 'selected' if values.get('role') == 'admin' }}>Administrator (everything)</option>
+      </select>
+    </div>
+    <div>
+      <label for="password">{{ 'New password' if target else 'Password' }}</label>
+      <input type="password" id="password" name="password" autocomplete="new-password" {{ '' if target else 'required' }}>
+      <p class="field-help">{{ 'Leave empty to keep the current one. Changing it signs the user out everywhere.' if target else 'At least 8 characters.' }}</p>
+    </div>
+    {% if target %}
+    <div><label><input type="checkbox" name="is_active" {{ 'checked' if values.get('is_active') }}> Account is active</label></div>
+    {% endif %}
+  </div>
+  <div class="actions"><button class="primary" type="submit">Save</button> <a class="btn" href="/admin/users">Cancel</a></div>
+</form>
+{% endblock %}

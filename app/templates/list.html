@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{% if heading %}{{ heading }} · {% elif q %}Search: {{ q }} · {% endif %}{{ settings.site_name }}{% endblock %}
+{% block content %}
+{% if not heading and not q and pager.number == 1 %}
+<section class="hero">
+  <h1>{{ settings.site_name }}</h1>
+  <p>{{ settings.site_tagline }} New posts, straight to your inbox or your feed reader.</p>
+  <a class="btn" href="#subscribe">Subscribe by e-mail</a>
+  <a class="btn ghost" href="/rss.xml">RSS feed</a>
+</section>
+{% endif %}
+<div class="layout">
+  <main>
+    {% if heading %}<h1 class="page-title">{{ heading }}</h1>{% if intro %}<p class="page-intro">{{ intro }}</p>{% endif %}
+    {% elif q %}<h1 class="page-title">Search results for “{{ q }}”</h1><p class="page-intro">{{ pager.total }} post{{ '' if pager.total == 1 else 's' }} found.</p>{% endif %}
+    {% for post in posts %}{% include "partials/post_card.html" %}
+    {% else %}
+      <p class="empty">{% if q %}Nothing matched your search.{% else %}No posts yet. Check back soon!{% endif %}</p>
+    {% endfor %}
+    {% include "partials/pager.html" %}
+  </main>
+  {% include "partials/sidebar.html" %}
+</div>
+{% endblock %}

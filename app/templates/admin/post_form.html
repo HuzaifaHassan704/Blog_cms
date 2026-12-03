@@ -1,0 +1,55 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ 'Edit post' if post else 'New post' }}{% endblock %}
+{% block head %}
+  <script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/classic/ckeditor.js" defer></script>
+  <script src="/static/editor.js" defer></script>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ 'Edit post' if post else 'New post' }}{% if post %} <span class="badge {{ post.status }}">{{ post.status }}</span>{% endif %}</h1>
+  {% if post %}<a class="btn" href="/admin/posts/{{ post.id }}/preview">Preview</a>{% endif %}
+</div>
+{% if errors %}<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="{{ '/admin/posts/%d/edit' % post.id if post else '/admin/posts/new' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  <input type="hidden" name="tz_offset" value="">
+  <div class="editor-grid">
+    <div>
+      <label for="title">Title</label>
+      <input type="text" id="title" name="title" maxlength="200" required value="{{ form.title }}">
+      <label for="body">Content</label>
+      <textarea id="body" name="body" rows="18">{{ form.body }}</textarea>
+      <label for="excerpt">Excerpt <span class="muted">(optional, shown in lists and feeds)</span></label>
+      <textarea id="excerpt" name="excerpt" rows="3" maxlength="500">{{ form.excerpt }}</textarea>
+    </div>
+    <div>
+      <div class="panel">
+        <h2>Publish</h2>
+        <p class="small muted">Status: {{ post.status if post else 'new' }}{% if post and post.publish_at and post.status != 'draft' %} · {{ post.publish_at|date('%b %d, %Y %H:%M') }} UTC{% endif %}</p>
+        <label for="publish_at">Schedule for <span class="muted">(your local time)</span></label>
+        <input type="datetime-local" id="publish_at" name="publish_at" value="{{ form.publish_at }}" data-utc="{{ form.publish_at }}">
+        <p class="field-help">Pick a future date, then press “Schedule”. The post goes live automatically.</p>
+        <div class="actions">
+          <button class="primary" type="submit" name="action" value="publish">{{ 'Update & publish' if post and post.status == 'published' else 'Publish now' }}</button>
+          <button type="submit" name="action" value="schedule">Schedule</button>
+          <button type="submit" name="action" value="draft">{{ 'Save as draft' if not post or post.status == 'draft' else 'Unpublish (to draft)' }}</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Details</h2>
+        <label for="category_id">Category</label>
+        <select id="category_id" name="category_id">
+          <option value="">— none —</option>
+          {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if form.category_id == c.id|string }}>{{ c.name }}</option>{% endfor %}
+        </select>
+        <label for="tags">Tags</label>
+        <input type="text" id="tags" name="tags" value="{{ form.tags }}" placeholder="python, tutorial, news">
+        <p class="field-help">Separate tags with commas (up to 10).</p>
+        <label for="slug">URL slug</label>
+        <input type="text" id="slug" name="slug" maxlength="100" value="{{ form.slug }}" placeholder="made from the title">
+        <p class="field-help">Letters, numbers and dashes. Leave empty to generate it.</p>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

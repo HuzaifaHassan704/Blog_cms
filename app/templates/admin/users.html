@@ -1,0 +1,22 @@
+{% extends "admin/base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Users</h1><a class="btn primary" href="/admin/users/new">Add user</a></div>
+<div class="table-wrap"><table class="data">
+  <thead><tr><th>Name</th><th>Username</th><th>E-mail</th><th>Role</th><th>Posts</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for u, n in rows %}
+    <tr>
+      <td>{{ u.display_name }}</td>
+      <td>{{ u.username }}</td>
+      <td>{{ u.email }}</td>
+      <td>{{ u.role }}</td>
+      <td>{{ n }}</td>
+      <td>{% if u.is_active %}<span class="badge published">active</span>{% else %}<span class="badge spam">inactive</span>{% endif %}</td>
+      <td><a class="btn small" href="/admin/users/{{ u.id }}">Edit</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="muted small">Users with posts cannot be deleted (their posts would lose their author). Deactivate them instead; they can no longer sign in and their author page disappears.</p>
+{% endblock %}

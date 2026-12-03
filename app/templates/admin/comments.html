@@ -1,0 +1,56 @@
+{% extends "admin/base.html" %}
+{% block title %}Comments{% endblock %}
+{% block content %}
+{% set here = '/admin/comments?status=%s&page=%d' % (status, pager.number) %}
+<div class="page-head"><h1>Comments</h1></div>
+<div class="tabs">
+  {% for key, label in [('pending', 'Pending'), ('approved', 'Approved'), ('spam', 'Spam'), ('all', 'All')] %}
+    <a href="/admin/comments?status={{ key }}" class="{{ 'active' if status == key }}">{{ label }}{% if key != 'all' %} ({{ counts.get(key, 0) }}){% else %} ({{ counts.values()|sum }}){% endif %}</a>
+  {% endfor %}
+</div>
+{% if comments %}
+<form action="/admin/comments/bulk" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  <input type="hidden" name="next" value="{{ here }}">
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th><input type="checkbox" data-select-all aria-label="Select all"></th><th>Comment</th><th>Post</th><th>Status</th><th>When</th><th></th></tr></thead>
+    <tbody>
+    {% for c in comments %}
+      <tr>
+        <td><input type="checkbox" name="ids" value="{{ c.id }}" aria-label="Select comment by {{ c.name }}"></td>
+        <td><strong>{{ c.name }}</strong> <span class="muted small">{{ c.email }}</span><div class="comment-admin">{{ c.body }}</div></td>
+        <td><a href="/admin/posts/{{ c.post_id }}/preview">{{ c.post.title }}</a></td>
+        <td><span class="badge {{ c.status }}">{{ c.status }}</span></td>
+        <td class="nowrap"><time datetime="{{ c.created_at|iso }}" data-local>{{ c.created_at|date }}</time></td>
+        <td class="nowrap">
+          {% if c.status != 'approved' %}<button class="small" type="submit" formaction="/admin/comments/{{ c.id }}/approve" formmethod="post">Approve</button>{% endif %}
+          {% if c.status != 'spam' %}<button class="small" type="submit" formaction="/admin/comments/{{ c.id }}/spam" formmethod="post">Spam</button>{% endif %}
+          <button class="small danger" type="submit" formaction="/admin/comments/{{ c.id }}/delete" formmethod="post">Delete</button>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="actions">
+    <label class="visually-hidden" for="bulk-action">Bulk action</label>
+    <select id="bulk-action" name="action">
+      <option value="">With selected…</option>
+      <option value="approve">Approve</option>
+      <option value="spam">Mark as spam</option>
+      <option value="pending">Move to pending</option>
+      <option value="delete">Delete</option>
+    </select>
+    <button type="submit">Apply</button>
+  </div>
+</form>
+{% if pager.pages > 1 %}
+<nav class="pager">
+  {% if pager.has_prev %}<a class="btn" href="/admin/comments?status={{ status }}&amp;page={{ pager.prev }}">&larr; Previous</a>{% else %}<span></span>{% endif %}
+  <span>Page {{ pager.number }} of {{ pager.pages }}</span>
+  {% if pager.has_next %}<a class="btn" href="/admin/comments?status={{ status }}&amp;page={{ pager.next }}">Next &rarr;</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<p class="empty">{{ 'Nothing to review. 🎉' if status == 'pending' else 'No comments here.' }}</p>
+{% endif %}
+{% endblock %}

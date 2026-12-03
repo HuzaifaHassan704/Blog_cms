@@ -1,0 +1,3 @@
+{% for category, message in get_flashed(request) %}
+  <div class="flash {{ category }}" role="status">{{ message }}</div>
+{% endfor %}

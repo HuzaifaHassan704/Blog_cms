@@ -1,0 +1,13 @@
+<article class="post-card">
+  {% if post.category %}<a class="kicker" href="/category/{{ post.category.slug }}">{{ post.category.name }}</a>{% endif %}
+  <h2><a href="/post/{{ post.slug }}">{{ post.title }}</a></h2>
+  <p class="meta">
+    <a href="/author/{{ post.author.username }}">{{ post.author.display_name }}</a> ·
+    <time datetime="{{ post.publish_at|iso }}">{{ post.publish_at|date }}</time> ·
+    {{ post.reading_minutes }} min read
+  </p>
+  <p>{{ post.summary }}</p>
+  {% if post.tags %}
+  <div class="chips">{% for tag in post.tags %}<a class="chip" href="/tag/{{ tag.slug }}">{{ tag.name }}</a>{% endfor %}</div>
+  {% endif %}
+</article>

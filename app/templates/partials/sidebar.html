@@ -1,0 +1,19 @@
+<aside class="sidebar">
+  <section id="subscribe">
+    <h2>Get new posts by e-mail</h2>
+    <p class="small muted">One e-mail per new post. Unsubscribe any time.</p>
+    {% with idsuffix = 'side' %}{% include "partials/subscribe_form.html" %}{% endwith %}
+  </section>
+  {% if side_categories %}
+  <section>
+    <h2>Categories</h2>
+    <ul>{% for category, n in side_categories %}<li><a href="/category/{{ category.slug }}">{{ category.name }}</a> <span class="muted">{{ n }}</span></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% if side_tags %}
+  <section>
+    <h2>Tags</h2>
+    <div class="tag-cloud">{% for tag, n in side_tags %}<a class="chip" href="/tag/{{ tag.slug }}">{{ tag.name }}</a>{% endfor %}</div>
+  </section>
+  {% endif %}
+</aside>

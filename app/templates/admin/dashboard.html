@@ -1,0 +1,43 @@
+{% extends "admin/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Welcome, {{ user.display_name }}</h1><a class="btn primary" href="/admin/posts/new">Write a post</a></div>
+<div class="cards">
+  <div class="card"><div class="n">{{ counts.published }}</div>Published</div>
+  <div class="card"><div class="n">{{ counts.scheduled }}</div>Scheduled</div>
+  <div class="card"><div class="n">{{ counts.draft }}</div>Drafts</div>
+  {% if user.is_admin %}
+  <div class="card"><div class="n">{{ pending_count }}</div>Comments to review</div>
+  <div class="card"><div class="n">{{ subscriber_count }}</div>Subscribers</div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2>Recently edited</h2>
+  {% if recent %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Title</th><th>Status</th>{% if user.is_admin %}<th>Author</th>{% endif %}<th>Updated</th></tr></thead>
+    <tbody>
+    {% for p in recent %}
+      <tr>
+        <td><a href="/admin/posts/{{ p.id }}/edit">{{ p.title }}</a></td>
+        <td><span class="badge {{ p.status }}">{{ p.status }}</span></td>
+        {% if user.is_admin %}<td>{{ p.author.display_name }}</td>{% endif %}
+        <td class="nowrap"><time datetime="{{ p.updated_at|iso }}" data-local>{{ p.updated_at|date }}</time></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="muted">Nothing yet. <a href="/admin/posts/new">Write your first post.</a></p>{% endif %}
+</div>
+
+{% if user.is_admin and pending_comments %}
+<div class="panel">
+  <h2>Waiting for moderation</h2>
+  {% for c in pending_comments %}
+    <p><strong>{{ c.name }}</strong> on <a href="/admin/posts/{{ c.post_id }}/edit">{{ c.post.title }}</a>:<br><span class="muted">{{ c.body[:140] }}{{ '…' if c.body|length > 140 }}</span></p>
+  {% endfor %}
+  <a class="btn" href="/admin/comments">Open the moderation queue</a>
+</div>
+{% endif %}
+{% endblock %}

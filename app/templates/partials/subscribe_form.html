@@ -1,0 +1,8 @@
+<form action="/subscribe" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  <input type="hidden" name="next" value="{{ request.url.path }}">
+  <div class="hp" aria-hidden="true"><label for="website-{{ idsuffix|default('a') }}">Leave this empty</label><input type="text" id="website-{{ idsuffix|default('a') }}" name="website" tabindex="-1" autocomplete="off"></div>
+  <label class="visually-hidden" for="sub-email-{{ idsuffix|default('a') }}">E-mail address</label>
+  <input type="email" id="sub-email-{{ idsuffix|default('a') }}" name="email" placeholder="you@example.com" required>
+  <div class="actions"><button class="primary" type="submit">Subscribe</button></div>
+</form>

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Confirm subscription' if mode == 'confirm' else 'Unsubscribe' }} · {{ settings.site_name }}{% endblock %}
+{% block content %}
+<main class="error-page">
+  {% if not valid %}
+    <h1 class="page-title">This link is not valid</h1>
+    <p class="muted">It may have been used already, or the address was removed.</p>
+    <p><a class="btn" href="/">Back to the blog</a></p>
+  {% elif mode == 'confirm' %}
+    <h1 class="page-title">Confirm your subscription</h1>
+    <p class="muted">Click the button to start receiving an e-mail for every new post.</p>
+    <form action="/subscribe/confirm/{{ token }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+      <button class="primary" type="submit">Yes, subscribe me</button>
+    </form>
+  {% else %}
+    <h1 class="page-title">Unsubscribe</h1>
+    <p class="muted">You will stop receiving new-post e-mails and your address will be deleted.</p>
+    <form action="/unsubscribe/{{ token }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+      <button class="primary" type="submit">Unsubscribe me</button>
+    </form>
+  {% endif %}
+</main>
+{% endblock %}

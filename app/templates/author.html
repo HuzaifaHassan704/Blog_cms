@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ author.display_name }} · {{ settings.site_name }}{% endblock %}
+{% block description %}{{ author.bio[:150] if author.bio else 'Posts by ' ~ author.display_name }}{% endblock %}
+{% block content %}
+<div class="layout">
+  <main>
+    <div class="author-box">
+      {% if author.avatar_url %}<img class="avatar large" src="{{ author.avatar_url }}" alt="">{% else %}<span class="avatar large" aria-hidden="true">{{ author.initials }}</span>{% endif %}
+      <div>
+        <h1 class="page-title">{{ author.display_name }}</h1>
+        {% if author.bio %}<p>{{ author.bio }}</p>{% endif %}
+        <p class="meta">{{ pager.total }} post{{ '' if pager.total == 1 else 's' }}</p>
+      </div>
+    </div>
+    <h2>Posts by {{ author.display_name }}</h2>
+    {% for post in posts %}{% include "partials/post_card.html" %}
+    {% else %}<p class="empty">No published posts yet.</p>{% endfor %}
+    {% include "partials/pager.html" %}
+  </main>
+  {% include "partials/sidebar.html" %}
+</div>
+{% endblock %}

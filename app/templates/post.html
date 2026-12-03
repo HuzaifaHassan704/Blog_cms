@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} · {{ settings.site_name }}{% endblock %}
+{% block description %}{{ post.summary }}{% endblock %}
+{% block content %}
+<div class="layout">
+  <main>
+    {% if preview %}<div class="notice">Preview. This post is <strong>{{ post.status }}</strong>{% if post.status != 'draft' and post.publish_at %} (goes live {{ post.publish_at|date('%b %d, %Y %H:%M') }} UTC){% endif %}. <a href="/admin/posts/{{ post.id }}/edit">Back to the editor</a></div>{% endif %}
+    <article class="post">
+      <header>
+        {% if post.category %}<a class="kicker" href="/category/{{ post.category.slug }}">{{ post.category.name }}</a>{% endif %}
+        <h1>{{ post.title }}</h1>
+        <p class="meta">
+          By <a href="/author/{{ post.author.username }}">{{ post.author.display_name }}</a> ·
+          {% if post.publish_at %}<time datetime="{{ post.publish_at|iso }}">{{ post.publish_at|date }}</time> ·{% endif %}
+          {{ post.reading_minutes }} min read
+        </p>
+      </header>
+      <div class="post-body">{{ post.body|clean_html|safe }}</div>
+      {% if post.tags %}<div class="chips">{% for tag in post.tags %}<a class="chip" href="/tag/{{ tag.slug }}">{{ tag.name }}</a>{% endfor %}</div>{% endif %}
+    </article>
+
+    <div class="author-box">
+      {% if post.author.avatar_url %}<img class="avatar" src="{{ post.author.avatar_url }}" alt="">{% else %}<span class="avatar" aria-hidden="true">{{ post.author.initials }}</span>{% endif %}
+      <div>
+        <strong><a href="/author/{{ post.author.username }}">{{ post.author.display_name }}</a></strong>
+        {% if post.author.bio %}<p class="small muted">{{ post.author.bio }}</p>{% endif %}
+      </div>
+    </div>
+
+    {% if related %}
+    <section>
+      <h2>More in {{ post.category.name }}</h2>
+      {% for post in related %}{% include "partials/post_card.html" %}{% endfor %}
+    </section>
+    {% endif %}
+
+    <section class="comments" id="comments">
+      <h2>{{ comments|length }} comment{{ '' if comments|length == 1 else 's' }}</h2>
+      {% for c in comments %}
+      <div class="comment">
+        <strong>{{ c.name }}</strong> <span class="muted small"><time datetime="{{ c.created_at|iso }}">{{ c.created_at|date }}</time></span>
+        <p>{{ c.body }}</p>
+      </div>
+      {% endfor %}
+
+      {% if not preview %}
+      <form class="comment-form" action="/post/{{ post.slug }}/comment" method="post">
+        <h3>Leave a comment</h3>
+        <p class="small muted">Comments are reviewed before they appear. Your e-mail address is never shown.</p>
+        {% if form_errors %}<div class="errors" role="alert"><ul>{% for e in form_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+        <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
+        <div class="row two">
+          <div><label for="c-name">Name</label><input type="text" id="c-name" name="name" maxlength="80" required value="{{ form_values.get('name', '') }}"></div>
+          <div><label for="c-email">E-mail</label><input type="email" id="c-email" name="email" maxlength="254" required value="{{ form_values.get('email', '') }}"></div>
+        </div>
+        <label for="c-body">Comment</label>
+        <textarea id="c-body" name="body" maxlength="2000" required>{{ form_values.get('body', '') }}</textarea>
+        <div class="actions"><button class="primary" type="submit">Post comment</button></div>
+      </form>
+      {% endif %}
+    </section>
+  </main>
+  {% include "partials/sidebar.html" %}
+</div>
+{% endblock %}

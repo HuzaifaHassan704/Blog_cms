@@ -1,0 +1,48 @@
+{% extends "admin/base.html" %}
+{% set plural = 'Categories' if kind == 'category' else 'Tags' %}
+{% block title %}{{ plural }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ plural }}</h1></div>
+{% if kind == 'category' %}
+<div class="panel">
+  <h2>Add a category</h2>
+  <form action="/admin/categories" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <div class="row two">
+      <div><label for="new-name">Name</label><input type="text" id="new-name" name="name" maxlength="60" required></div>
+      <div><label for="new-desc">Description <span class="muted">(optional)</span></label><input type="text" id="new-desc" name="description" maxlength="300"></div>
+    </div>
+    <div class="actions"><button class="primary" type="submit">Add category</button></div>
+  </form>
+</div>
+{% else %}
+<p class="muted">Tags are created by authors while writing a post. Here you can rename or remove them.</p>
+{% endif %}
+{% if rows %}
+<div class="table-wrap"><table class="data">
+  <thead><tr><th>Name</th>{% if kind == 'category' %}<th>Description</th>{% endif %}<th>Posts</th><th></th></tr></thead>
+  <tbody>
+  {% for item, n in rows %}
+    {% set base = '/admin/categories/%d' % item.id if kind == 'category' else '/admin/tags/%d' % item.id %}
+    <tr>
+      <td>
+        <form id="f{{ item.id }}" action="{{ base }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}"></form>
+        <label class="visually-hidden" for="n{{ item.id }}">Name</label>
+        <input type="text" id="n{{ item.id }}" name="name" form="f{{ item.id }}" value="{{ item.name }}" maxlength="{{ 60 if kind == 'category' else 40 }}" required>
+        <div class="small muted">/{{ kind }}/{{ item.slug }}</div>
+      </td>
+      {% if kind == 'category' %}<td><label class="visually-hidden" for="d{{ item.id }}">Description</label><input type="text" id="d{{ item.id }}" name="description" form="f{{ item.id }}" value="{{ item.description }}" maxlength="300"></td>{% endif %}
+      <td>{{ n }}</td>
+      <td class="nowrap">
+        <button class="small" type="submit" form="f{{ item.id }}">Save</button>
+        <form class="inline-form" action="{{ base }}/delete" method="post" data-confirm="Delete “{{ item.name }}”? Posts are kept.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+          <button class="small danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="empty">No {{ plural|lower }} yet.</p>{% endif %}
+{% endblock %}
