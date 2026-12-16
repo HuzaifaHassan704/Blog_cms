@@ -3,6 +3,19 @@
 {% block content %}
 <div class="page-head"><h1>Subscribers</h1><a class="btn" href="/admin/subscribers.csv">Download CSV</a></div>
 <p class="muted">{{ confirmed }} confirmed · {{ pager.total }} total. Only confirmed subscribers receive new-post e-mails.</p>
+{% set waiting = deliveries.get('pending', 0) %}{% set failed = deliveries.get('failed', 0) %}
+{% if deliveries %}
+<div class="panel">
+  <h2>New-post e-mails</h2>
+  <p class="muted">{{ deliveries.get('sent', 0) }} delivered · {{ waiting }} waiting (retried automatically) · {{ failed }} failed for good</p>
+  {% if failed %}
+  <form action="/admin/subscribers/retry-failed" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <button type="submit">Retry the {{ failed }} failed e-mail{{ '' if failed == 1 else 's' }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
 {% if subscribers %}
 <div class="table-wrap"><table class="data">
   <thead><tr><th>E-mail</th><th>Status</th><th>Signed up</th><th></th></tr></thead>

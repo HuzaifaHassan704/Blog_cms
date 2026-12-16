@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     smtp_starttls: bool = True
     smtp_from: str = "My Blog <blog@example.com>"
 
+    # Delivery of new-post e-mails: failed sends are retried with exponential backoff
+    # (base, 2x base, 4x base ... seconds) until `email_max_attempts` is used up.
+    email_max_attempts: int = 5
+    email_retry_base_seconds: int = 300
+    email_batch_size: int = 100  # e-mails sent per scheduler run
+
     # Background scheduler (publishes scheduled posts and notifies subscribers)
     scheduler_enabled: bool = True
     scheduler_interval_seconds: int = 30

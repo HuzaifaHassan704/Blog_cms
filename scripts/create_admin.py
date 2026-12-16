@@ -1,6 +1,6 @@
 """Create (or reset) an administrator account.
 
-python -m scripts.create_admin admin@example.com "Admin" "StrongPass123" [username]
+python -m scripts.create_admin you@example.com "Your Name" "<a strong password>" [username]
 """
 
 import sys

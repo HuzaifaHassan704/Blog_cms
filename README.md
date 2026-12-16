@@ -27,13 +27,15 @@ python start.py --demo        # Windows: python start.py --demo   (or double-cli
 The first run creates `.venv`, installs the packages, writes `.env` (random `SECRET_KEY`), creates the SQLite database and
 the first administrator, adds sample posts (`--demo`, only on an empty blog) and opens http://127.0.0.1:8000/.
 
-* Admin: http://127.0.0.1:8000/admin, sign in as `admin` / `StrongPass123` (override with the `ADMIN_EMAIL` and
-  `ADMIN_PASSWORD` environment variables on the first run). **Change the password** on *My profile*.
+* Admin: http://127.0.0.1:8000/admin, username `admin`. There is **no default password**: on the first run `start.py`
+  asks for the administrator's e-mail and password (typing is hidden; press Enter to have a random one-time password
+  generated and shown once). For non-interactive runs set `ADMIN_EMAIL` and `ADMIN_PASSWORD` instead.
+  Change the password later on *My profile*.
 * `python start.py test` runs the test suite. Options: `--port 8001`, `--reload`, `--no-browser`.
 
 Manual setup: `python -m venv .venv`, activate it, `pip install -r requirements-dev.txt`, copy `.env.example` to `.env`,
-`alembic upgrade head`, `python -m scripts.create_admin admin@example.com "Admin" "StrongPass123"`,
-`python -m scripts.seed_demo` (optional), `uvicorn app.main:app --reload`.
+`alembic upgrade head`, `python -m scripts.create_admin you@example.com "Your Name" "<a strong password>"`,
+`python -m scripts.seed_demo` (optional, needs an existing administrator), `uvicorn app.main:app --reload`.
 
 > The editor loads CKEditor from `cdn.ckeditor.com`, so writing posts needs an internet connection. Without it the content
 > box is a plain textarea (HTML still works and is sanitized). Everything else works offline.
@@ -50,9 +52,20 @@ flips due *scheduled* posts to *published* and e-mails subscribers. The scheduli
 time zone (the browser sends its UTC offset) and times in the admin are shown in local time.
 
 **Subscriptions.** Visitors enter an address; a confirmation e-mail contains a link to a page with a *Confirm* button
-(confirming on a plain GET would let mail scanners subscribe people). Only confirmed subscribers are e-mailed, once per post
-(`posts.notified_at` is claimed atomically, so two workers cannot double-send). Every e-mail has an unsubscribe link and a
+(confirming on a plain GET would let mail scanners subscribe people). Every e-mail has an unsubscribe link and a
 `List-Unsubscribe` header. Without `SMTP_HOST`, e-mails are only logged (and kept in `app.mailer.outbox`).
+
+**Reliable, retryable delivery.** When a post goes live, one `Delivery` row is created per confirmed subscriber (in the same
+transaction that marks the post as queued, so two workers cannot queue it twice). Each e-mail is then sent on its own:
+
+* success: the row becomes `sent`;
+* failure (SMTP down, timeout, rejected address): the row stays `pending` with a later `next_attempt_at`, and the
+  scheduler (every 30 s) tries again with exponential backoff (5 min, 10 min, 20 min ... `EMAIL_RETRY_BASE_SECONDS`);
+* after `EMAIL_MAX_ATTEMPTS` (default 5) failures the row becomes `failed`. The *Subscribers* page shows the counts and a
+  **Retry failed e-mails** button;
+* a failing address never blocks the others, nobody gets the same post twice, a delivery being sent is leased so two workers
+  cannot send it at the same time (and a crashed worker's lease expires), and unsubscribing or unpublishing the post cancels
+  pending retries. Publishing a post is never blocked by mail problems.
 
 **Comments.** Name, e-mail (never shown) and text; a hidden honeypot field and a per-IP rate limit fight spam. Comments are
 plain text (HTML is escaped). The moderation queue has Pending / Approved / Spam tabs and bulk actions. A comment written by
@@ -111,7 +124,7 @@ volume, applies migrations on start and has a `HEALTHCHECK` on `/health/ready`.
 ```bash
 export SECRET_KEY=$(openssl rand -hex 32)          # PowerShell: $env:SECRET_KEY = python -c "import secrets;print(secrets.token_hex(32))"
 docker compose up --build -d
-docker compose run --rm blog python -m scripts.create_admin you@example.com "Your Name" "AStrongPassword1" yourname
+docker compose run --rm blog python -m scripts.create_admin you@example.com "Your Name" "<a strong password>" yourname
 ```
 
 Open http://localhost:8000/. `ENVIRONMENT=production` is set in the image, so cookies are `Secure` (serve it over HTTPS in
@@ -128,7 +141,7 @@ real deployments) and the app refuses a weak `SECRET_KEY`. Behind a reverse prox
 ## Tests, lint, coverage
 
 ```bash
-pytest                          # ~118 tests, in-memory SQLite, no services needed
+pytest                          # ~140 tests, in-memory SQLite, no services needed
 pytest --cov --cov-report=term-missing
 ruff check . && ruff format --check .
 ```
@@ -136,7 +149,7 @@ ruff check . && ruff format --check .
 ## Configuration
 
 See `.env.example`: `SITE_NAME`, `SITE_TAGLINE`, `BASE_URL`, `POSTS_PER_PAGE`, `DATABASE_URL`, `SECRET_KEY`, `SMTP_*`,
-`SCHEDULER_INTERVAL_SECONDS`, `UPLOAD_DIR`, `MAX_UPLOAD_MB`, `LOG_LEVEL`, `LOG_JSON`.
+`EMAIL_MAX_ATTEMPTS`, `EMAIL_RETRY_BASE_SECONDS`, `EMAIL_BATCH_SIZE`, `SCHEDULER_INTERVAL_SECONDS`, `UPLOAD_DIR`, `MAX_UPLOAD_MB`, `LOG_LEVEL`, `LOG_JSON`.
 
 ## Routes
 

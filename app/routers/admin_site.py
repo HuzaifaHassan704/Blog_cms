@@ -6,7 +6,7 @@ import re
 import secrets
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session, joinedload
 from app.config import get_settings
 from app.database import get_db
 from app.deps import require_admin, require_user
-from app.models import Comment, CommentStatus, Post, PostStatus, Role, Subscriber, User
+from app.models import Comment, CommentStatus, Delivery, Post, PostStatus, Role, Subscriber, User
+from app.notifications import requeue_failed, run_scheduled_tasks
 from app.security import hash_password, password_fingerprint, validate_password, verify_csrf, verify_password
 from app.utils import normalize_email, paginate
 from app.web import admin_render, flash
@@ -265,10 +266,28 @@ def list_subscribers(
     stmt = select(Subscriber).order_by(Subscriber.created_at.desc(), Subscriber.id.desc())
     subscribers, pager = paginate(db, stmt, select(func.count(Subscriber.id)), page, 25)
     confirmed = db.scalar(select(func.count(Subscriber.id)).where(Subscriber.confirmed.is_(True)))
+    deliveries = dict(db.execute(select(Delivery.status, func.count(Delivery.id)).group_by(Delivery.status)).all())
     return admin_render(
         request, db, user, "admin/subscribers.html",
-        {"subscribers": subscribers, "pager": pager, "confirmed": confirmed},
+        {"subscribers": subscribers, "pager": pager, "confirmed": confirmed, "deliveries": deliveries},
     )  # fmt: skip
+
+
+@router.post("/subscribers/retry-failed", dependencies=[Depends(verify_csrf)])
+def retry_failed_emails(
+    request: Request,
+    background: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_admin),
+):
+    """Give e-mails that failed for good another round of attempts."""
+    count = requeue_failed(db)
+    if count:
+        background.add_task(run_scheduled_tasks)
+        flash(request, f"{count} failed e-mail(s) were queued to be sent again.", "success")
+    else:
+        flash(request, "There are no failed e-mails to retry.", "info")
+    return RedirectResponse("/admin/subscribers", status_code=303)
 
 
 def _csv_safe(value: str) -> str:

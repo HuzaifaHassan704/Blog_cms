@@ -10,9 +10,11 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Table,
     Text,
+    UniqueConstraint,
     and_,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -40,6 +42,14 @@ class CommentStatus:
     APPROVED = "approved"
     SPAM = "spam"
     ALL = (PENDING, APPROVED, SPAM)
+
+
+class DeliveryStatus:
+    PENDING = "pending"  # not sent yet, or waiting for the next retry
+    SENT = "sent"
+    FAILED = "failed"  # gave up after the maximum number of attempts
+    CANCELLED = "cancelled"  # no longer wanted (post unpublished, subscriber unsubscribed)
+    ALL = (PENDING, SENT, FAILED, CANCELLED)
 
 
 post_tags = Table(
@@ -177,4 +187,25 @@ class Subscriber(Base):
     token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Delivery(Base):
+    """One new-post e-mail for one subscriber. Tracking each recipient separately is what makes retries possible:
+    a failed send stays 'pending' with a later `next_attempt_at` instead of being forgotten."""
+
+    __tablename__ = "deliveries"
+    __table_args__ = (
+        UniqueConstraint("post_id", "subscriber_id"),  # a subscriber is queued at most once per post
+        Index("ix_deliveries_status_next_attempt", "status", "next_attempt_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    post_id: Mapped[int] = mapped_column(ForeignKey("posts.id", ondelete="CASCADE"), index=True)
+    subscriber_id: Mapped[int] = mapped_column(ForeignKey("subscribers.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default=DeliveryStatus.PENDING)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str] = mapped_column(String(300), default="")
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

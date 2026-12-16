@@ -11,7 +11,6 @@ from sqlalchemy import select
 
 from app.database import SessionLocal
 from app.models import Category, Comment, CommentStatus, Post, PostStatus, Role, Subscriber, Tag, User
-from app.security import hash_password
 from app.utils import slugify, utcnow
 
 POSTS = [
@@ -85,12 +84,10 @@ def seed() -> bool:
             return False
         author = db.scalar(select(User).where(User.role == Role.ADMIN).order_by(User.id))
         if author is None:
-            author = User(
-                username="admin", email="admin@example.com", display_name="Site Admin",
-                password_hash=hash_password("StrongPass123"), role=Role.ADMIN,
-            )  # fmt: skip
-            db.add(author)
-            db.flush()
+            raise SystemExit(
+                "Create an administrator first:\n"
+                '  python -m scripts.create_admin you@example.com "Your Name" "<a strong password>"'
+            )
         if not author.bio:
             author.bio = "I write about writing, tools and keeping a blog going."
 
